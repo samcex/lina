@@ -1,7 +1,7 @@
 // Pure transcript renderer: folds a SessionView timeline (+ TUI-local notices)
 // into pre-wrapped ANSI lines. Results are cached per event object and width,
 // so streaming updates only re-render the streaming tail.
-import { AGENT_IDS, peerOf, type AgentId, type AnyLinaEvent, type Candidate, type Finding, type LinaEvent, type Mode, type Severity, type TestRun } from '../shared/types.js';
+import { AGENT_IDS, ALL_AGENT_IDS, peerOf, type AgentId, type AnyLinaEvent, type Candidate, type Finding, type LinaEvent, type Mode, type Severity, type TestRun } from '../shared/types.js';
 import type { SessionView } from '../shared/reducer.js';
 import { PHASE_LABEL } from '../shared/reducer.js';
 import { agentDisplayText } from '../shared/agent-display.js';
@@ -113,7 +113,7 @@ function renderMessage(e: LinaEvent<'message'>, width: number, ctx: RenderCtx = 
   const meta = tags.length ? ' ' + dim(tags.join(' · ')) : '';
   const right = dim((d.model ? d.model + '  ' : '') + formatClock(e.ts));
   const out = [headerLine(badge(e.actor) + meta, right, width)];
-  const body = renderMarkdown(AGENT_IDS.includes(e.actor as AgentId) ? agentDisplayText(d.text) : d.text, width - 2);
+  const body = renderMarkdown(ALL_AGENT_IDS.includes(e.actor as AgentId) ? agentDisplayText(d.text) : d.text, width - 2);
   out.push(...indent(body));
   if (d.attachments?.length) out.push(...indent(d.attachments.map((a) => dim(`📎 ${a.name} (${Math.ceil(a.size / 1024)} KB)`))));
   out.push('');
@@ -417,7 +417,7 @@ export function welcomeLines(width: number, projectName: string, recent: { id: s
     ...indent(wrapAnsi(`Describe what you want built in ${bold(projectName)}. The developer implements, LINA runs the tests, the reviewer reviews. New sessions edit your project directly and leave changes uncommitted.`, width - 2)),
     '',
     INDENT + dim('Try: ') + fg(C.text)('"Add a dark-mode toggle to the settings page"'),
-    INDENT + dim('     ') + fg(C.claudeSoft)('@claude') + fg(C.text)(' how is auth wired in this repo?'),
+    INDENT + dim('     ') + fg(actorColor(AGENT_IDS[1]))('@' + AGENT_IDS[1]) + fg(C.text)(' how is auth wired in this repo?'),
     '',
   ];
   if (recent.length) {

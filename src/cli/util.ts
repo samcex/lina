@@ -71,6 +71,8 @@ export function configFromFlags(g: GlobalOptions, settings?: Settings): Partial<
   let modelsChanged = false;
   if (g.codexModel) { base.codex = { model: g.codexModel, ...(g.codexEffort ? { effort: g.codexEffort } : {}) }; modelsChanged = true; }
   else if (g.codexEffort) { base.codex = { ...base.codex, effort: g.codexEffort }; modelsChanged = true; }
+  if (g.antigravityModel) { base.antigravity = { model: g.antigravityModel, ...(g.antigravityEffort ? { effort: g.antigravityEffort } : {}) }; modelsChanged = true; }
+  else if (g.antigravityEffort) { base.antigravity = { ...base.antigravity, effort: g.antigravityEffort }; modelsChanged = true; }
   if (g.claudeModel) { base.claude = { model: g.claudeModel, ...(g.claudeEffort ? { effort: g.claudeEffort } : {}) }; modelsChanged = true; }
   else if (g.claudeEffort) { base.claude = { ...base.claude, effort: g.claudeEffort }; modelsChanged = true; }
   if (modelsChanged) {

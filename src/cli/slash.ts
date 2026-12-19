@@ -1,4 +1,4 @@
-import { DELEGATION_TEAM } from '../shared/types.js';
+import { ANTIGRAVITY_PROFILE, DELEGATION_TEAM } from '../shared/types.js';
 // Slash commands for the TUI composer: parsing, validation and completion.
 import type { AgentId, ApplyStrategy, Effort, Mode, TeamConfig } from '../shared/types.js';
 import { AGENTS, CLI_MODES, EFFORTS, closest } from './args.js';
@@ -17,7 +17,7 @@ export const SLASH_COMMANDS: SlashSpec[] = [
   { name: 'project', desc: 'Switch project' },
   { name: 'model', args: `[${AGENTS.join('|')}] [id] [effort]`, desc: 'Pick a model, or set one directly' },
   { name: 'models', args: `[${AGENTS.join('|')}] [id] [effort]`, desc: 'Tap to choose a model and effort for an agent' },
-  { name: 'delegate', desc: 'Freebuff implements; Codex and Claude plan and review' },
+  { name: 'delegate', desc: ANTIGRAVITY_PROFILE ? 'Antigravity implements, Codex plans and reviews' : 'Freebuff implements; Codex and Claude plan and review' },
   { name: 'roles', desc: 'Swap developer and reviewer' },
   { name: 'mode', args: '[pair|architect|solo|parallel|compete|custom]', desc: 'Change the collaboration mode (no argument: picker)' },
   { name: 'team', args: '[plan=… critic=… dev=… review=…]', desc: 'Custom team: who plans, critiques, builds, reviews (no argument: picker)' },
@@ -82,7 +82,7 @@ export type SlashAction =
 const STRATEGIES: ApplyStrategy[] = ['squash', 'merge', 'branch'];
 
 function agentArg(raw: string): { ok: true; agent: AgentId } | { ok: false; message: string } {
-  const x = raw.toLowerCase().replace(/^@/, '');
+  const x = raw.toLowerCase().replace(/^@/, '').replace(/^agy$/, 'antigravity');
   if ((AGENTS as string[]).includes(x)) return { ok: true, agent: x as AgentId };
   const near = closest(x, AGENTS, 2);
   return { ok: false, message: `Unknown agent "${raw}"${near ? ` — did you mean ${near}?` : ''}` };
@@ -171,7 +171,8 @@ export function parseSlash(input: string): SlashAction {
     case 'pause': case 'cancel': case 'retry': case 'review':
       return noArgs({ type: 'control', action: spec.name });
     case 'models': case 'model': {
-      const [agent, model, effort] = args;
+      const [rawAgent, model, effort] = args;
+      const agent = rawAgent === 'agy' ? 'antigravity' : rawAgent;
       if (!agent) return { type: 'models' };
       if (!(AGENTS as string[]).includes(agent)) return { type: 'error', message: `Unknown agent "${agent}"`, hint: `Agents: ${AGENTS.join(', ')}` };
       if (!model) return { type: 'models', agent: agent as AgentId };
@@ -304,6 +305,7 @@ function commonPrefix(xs: string[]): string {
 
 /** Detects a leading @mention in a message (as the daemon routes it). */
 export function leadingMention(text: string): AgentId | undefined {
+  if (ANTIGRAVITY_PROFILE && /^@agy\b/i.test(text.trim())) return 'antigravity';
   const m = new RegExp(`^@(${AGENTS.join('|')})\\b`, 'i').exec(text.trim());
   return m ? (m[1].toLowerCase() as AgentId) : undefined;
 }

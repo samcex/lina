@@ -30,7 +30,7 @@ function explain(err: ApiErr, projectPath?: string) {
   if (err.code === 'choose_variant') {
     return {
       title: 'Pick a version first',
-      body: <>This session is a competition. Choose Codex's or Claude's version — or use <b>Approve … version</b> on one of them to choose and apply in one step.</>,
+      body: <>This session is a competition. Choose the winning version — or use <b>Approve … version</b> on one of them to choose and apply in one step.</>,
     };
   }
   if (err.code === 'conflict') {

@@ -362,7 +362,7 @@ export class Lina {
   private toastChooseFirst() {
     this.toast({
       tone: 'warn', title: 'Pick a version first',
-      detail: "This is a competition: choose Codex's or Claude's version in the approval card (or approve one directly), then apply it.",
+      detail: "This is a competition: choose the winning version in the approval card (or approve one directly), then apply it.",
       action: { label: 'Show candidates', run: () => document.querySelector('.cand-grid')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) },
     }, 9000);
   }

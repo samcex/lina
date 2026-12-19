@@ -37,6 +37,13 @@ export function Glyph({ actor, size = 16 }: { actor: Actor; size?: number }) {
           <path d="M12 2.8v9.2l8 4.6M12 12l-8 4.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeOpacity=".75" />
         </svg>
       );
+    case 'antigravity':
+      return (
+        <svg {...common}>
+          <path d="M3 19 12 4l9 15-9-5Z" fill="currentColor" fillOpacity=".18" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M9 20l3-1.8 3 1.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      );
     case 'claude':
       return (
         <svg {...common}>

@@ -16,15 +16,16 @@ export interface ErrorExtra {
 }
 
 const CLI: Record<AgentId, { name: string; bin: string; login: string; install: string }> = {
+  antigravity: { name: 'Antigravity', bin: 'agy', login: 'agy login', install: 'Google Antigravity CLI' },
   codex: { name: 'Codex', bin: 'codex', login: 'codex login', install: 'npm install -g @openai/codex' },
   claude: { name: 'Claude Code', bin: 'claude', login: 'claude auth login', install: 'npm install -g @anthropic-ai/claude-code (or the native installer)' },
   freebuff: { name: 'Freebuff', bin: 'freebuff', login: 'freebuff login', install: 'npm install -g freebuff' },
 };
 
 const SANDBOX_RE = /\bbwrap:|apply-seccomp|nested userns|user namespaces?|landlock|seccomp|sandbox (?:failed|error|denied|is not available)|Sandbox(?:ing)? (?:failed|unavailable)|unshare failed|Operation not permitted.*namespace/i;
-const AUTH_RE = /not logged in|log ?in required|please (?:run )?\/login|run `?\/login|codex login|claude auth login|invalid (?:api key|x-api-key|token|bearer token|authentication)|authentication[_ ](?:error|failed)|unauthori[sz]ed|oauth token (?:has )?expired|token (?:has )?expired|refresh token (?:is |has )?(?:expired|invalid|revoked)|credentials? (?:are |is )?(?:missing|invalid|expired)|(?:status|http|code)[\s:=\"]*401\b|\b401 unauthori/i;
+const AUTH_RE = /not logged in|not signed in|agy login|log ?in required|please (?:run )?\/login|run `?\/login|codex login|claude auth login|invalid (?:api key|x-api-key|token|bearer token|authentication)|authentication[_ ](?:error|failed)|unauthori[sz]ed|oauth token (?:has )?expired|token (?:has )?expired|refresh token (?:is |has )?(?:expired|invalid|revoked)|credentials? (?:are |is )?(?:missing|invalid|expired)|(?:status|http|code)[\s:=\"]*401\b|\b401 unauthori/i;
 const MODEL_RE = /not supported when using codex with a chatgpt account|issue with the selected model|unrecognized_model|unknown model|model[^\n]{0,80}\b(?:not found|does not exist|is not available|not available|not supported|unavailable)|does not have access to (?:the )?model|model_not_found|invalid model|no such model/i;
-const RATE_RE = /usage limit|session limit|weekly limit|rate[ _-]?limit(?:ed|_error| exceeded| reached)?\b|too many requests|(?:status|http|code)[\s:=\"]*(?:429|529)\b|overloaded|quota (?:exceeded|exhausted)/i;
+const RATE_RE = /usage limit|session limit|weekly limit|rate[ _-]?limit(?:ed|_error| exceeded| reached)?\b|too many requests|(?:status|http|code)[\s:=\"]*(?:429|529)\b|overloaded|quota (?:reached|exceeded|exhausted)|RESOURCE_EXHAUSTED/i;
 const CAPACITY_RE = /\b(?:selected )?model (?:is )?(?:(?:currently|temporarily) )?at capacity\b|\boverloaded\b/i;
 export function isCapacityMessage(message: string): boolean { return CAPACITY_RE.test(message); }
 const TRANSIENT_RE = /ECONNRESET|ECONNREFUSED|EAI_AGAIN|ETIMEDOUT|socket hang up|connection (?:closed|reset|refused)|network (?:error|unreachable)|failed to (?:fetch|connect)|stream (?:disconnected|closed|error)|service unavailable|bad gateway|gateway timeout|(?:status|http|code)[\s:=\"]*(?:408|500|502|503|504)\b/i;

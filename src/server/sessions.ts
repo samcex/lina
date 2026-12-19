@@ -10,6 +10,7 @@ import {
   type Project, type ProjectSettings, type SearchHit, type Session, type SessionConfig, type SessionSnapshot, type Settings,
   type TeamConfig, type TreeEntry,
 } from '../shared/types.js';
+import { applyAgentProfile } from './agent-profile.js';
 import { mockEnabled } from './agents/index.js';
 import type { Db } from './db.js';
 import type { EventStore } from './events.js';
@@ -230,6 +231,7 @@ export class SessionManager {
     const s = this.db.getSession(id);
     if (!s) throw new LinaError(`Unknown session: ${id}`, 'not_found', 404);
     const state = migrateState(this.db.getSessionState<unknown>(id));
+    applyAgentProfile(s, this.settings(), state);
     r = new SessionRunner(s, state, {
       db: this.db,
       events: this.events,
@@ -268,7 +270,9 @@ export class SessionManager {
   }
 
   listSessions(f: { projectId?: string; q?: string } = {}): Session[] {
+    const settings = this.settings();
     return this.db.listSessions(f).map((s) => {
+      applyAgentProfile(s, settings);
       const r = this.runners.get(s.id);
       return r ? { ...r.session, lastSeq: s.lastSeq } : s;
     });
@@ -475,18 +479,19 @@ export class SessionManager {
     const r = this.runner(id);
     if (!body || typeof body.text !== 'string' || !body.text.trim()) throw new LinaError('text is required', 'invalid');
     const raw = body.text.trim();
+    const routed = AGENT_IDS.includes('antigravity') ? raw.replace(/^@agy\b/i, '@antigravity') : raw;
     // A saved goal is a team objective, even when its text starts with @mentions.
     const startingGoal = !!r.session.config.goal && r.state.step === 'idle' && !r.state.task;
-    const m = startingGoal ? null : new RegExp(`^@(${AGENT_IDS.join('|')})\\b[:,]?\\s*`, 'i').exec(raw);
+    const m = startingGoal ? null : new RegExp(`^@(${AGENT_IDS.join('|')})\\b[:,]?\\s*`, 'i').exec(routed);
     const mention = m ? (m[1].toLowerCase() as AgentId) : undefined;
-    const text = m ? raw.slice(m[0].length).trim() || raw : raw;
+    const text = m ? routed.slice(m[0].length).trim() || raw : raw;
     const atts: Attachment[] = [];
     for (const aid of body.attachments ?? []) {
       const a = this.db.getAttachment(id, String(aid));
       if (!a) throw new LinaError(`Unknown attachment: ${aid}`, 'invalid');
       atts.push(a);
     }
-    const takeoverMatch=new RegExp(`^@(${AGENT_IDS.join('|')})\\b[:,]?\\s*(?:take\\s*over)(?:\\s+(?:the\\s+|current\\s+)?(?:work|task))?[.!]?\\s*$`,'i').exec(raw);
+    const takeoverMatch=new RegExp(`^@(${AGENT_IDS.join('|')})\\b[:,]?\\s*(?:take\\s*over)(?:\\s+(?:the\\s+|current\\s+)?(?:work|task))?[.!]?\\s*$`,'i').exec(routed);
     if(takeoverMatch){
       const agent=takeoverMatch[1].toLowerCase() as AgentId;r.assertTakeover();
       this.events.append(id,'message','user',{id:rid(),text:raw,kind:'chat',mention:agent,...(atts.length?{attachments:atts}:{})});

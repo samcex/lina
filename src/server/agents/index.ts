@@ -18,6 +18,10 @@ export async function getAdapter(agent: AgentId, opts: { mock?: boolean; session
   const o = override?.(agent, { mock, sessionId: opts.sessionId });
   if (o) return o;
   if (mock) return new MockAdapter(agent);
+  if (agent === 'antigravity') {
+    const { AntigravityAdapter } = await import('./antigravity.js');
+    return new AntigravityAdapter();
+  }
   if (agent === 'claude') {
     const { ClaudeAdapter } = await import('./claude.js');
     return new ClaudeAdapter();

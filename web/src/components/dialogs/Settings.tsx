@@ -123,7 +123,7 @@ export function SettingsDialog() {
             </p>
           </div>
           <div className="field-row">
-            <div className="field">
+            {AGENT_IDS.includes('claude') && <div className="field">
               <span className="field-label">Claude OS sandbox</span>
               <div className="seg">
                 {(['auto', 'on', 'off'] as const).map((v) => (
@@ -131,7 +131,7 @@ export function SettingsDialog() {
                 ))}
               </div>
               <span className="field-hint">Used in Restricted mode. Auto uses the sandbox when the doctor confirmed it works.</span>
-            </div>
+            </div>}
             <div className="field">
               <span className="field-label">Theme</span>
               <div className="seg">

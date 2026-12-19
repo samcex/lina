@@ -1,9 +1,8 @@
 # ◆ LINA
 
-LINA runs **OpenAI Codex**, **Claude Code** and **Freebuff** as one engineering team. One agent implements,
-the other reviews like a demanding senior engineer. They disagree with evidence, revise, and
-make and verify changes directly in your project. You can watch and steer from the terminal or the
-browser, and both show the same live session.
+LINA pairs **OpenAI Codex** with **Google Antigravity**, or runs a classic team with Claude Code
+and Freebuff. Agents share one project, implement changes, run tests and review each other's work.
+Follow the same session from the terminal, web browser or Android app.
 
 ```
 lina                                # interactive terminal UI for the current project
@@ -21,8 +20,38 @@ export PATH="$HOME/.local/bin:$PATH"
 lina doctor --live                     # verify CLIs, logins, models, sandbox
 ```
 
-You need Node ≥ 22.5, git, and the `codex` and `claude` CLIs logged in. LINA uses their own
-authentication, so it runs on your existing subscriptions and needs no API keys.
+You need Node ≥ 22.5, Git, and the signed-in CLIs for your team. LINA uses their existing logins.
+
+## Codex and Antigravity
+
+Install the [Antigravity CLI](https://antigravity.google/docs/cli/headless/) and Codex on the host.
+Check `agy login --status` and `codex login status`. Run `agy login` or `codex login` if needed.
+When no sessions are running, select the pair on the host and restart LINA.
+
+```bash
+mkdir -p "${LINA_HOME:-$HOME/.lina}"
+printf 'antigravity\n' > "${LINA_HOME:-$HOME/.lina}/agent-profile"
+lina daemon restart
+lina doctor
+lina attach
+```
+
+Use `lina` for a new session. Reopen existing terminal clients and refresh the web app after switching.
+Android 0.4.1 reads the pair from the host. The profile applies to new and resumed conversations,
+including automatic handoffs. Historical messages keep their original authors. Only Codex and
+Antigravity receive new turns. The default profile without this file is `classic`. To switch back,
+write `classic` to the same file and restart. You can also set `LINA_AGENT_PROFILE` for both
+the CLI and daemon instead of using a file.
+
+- `/delegate` assigns planning and review to Codex and implementation to Antigravity.
+- `@agy take over`, `@antigravity take over` and `@codex take over` switch the current task.
+- `/models antigravity` lists Gemini choices from `agy models`. The default is `gemini-4-neon-high`.
+  Use `/live antigravity` for tool activity. Check quota with `agy usage`.
+- If Gemini reports a usage limit, Codex can continue in the same workspace. LINA uses the reported
+  reset time for pending work and independent review. Pause or cancel stops automatic retries.
+- Full access uses `--dangerously-skip-permissions`. With REA enabled in LINA, configure the
+  `rea` server in Antigravity too. Restricted turns request Antigravity's own terminal sandbox,
+  disable MCP and deny commands and writes on review turns. Attachments are passed by local path.
 
 ## Use LINA from your phone
 
@@ -140,7 +169,7 @@ saved elsewhere.
 
 The original colorful header, rounded agent cards and composer remain. Agent panels
 show live response text, recent commands and their output on phones and wide terminals.
-Tap a Codex or Claude panel to open its full activity; tap a command to expand its
+Tap an agent panel to open its full activity; tap a command to expand its
 recorded output and files. **[Back]** returns without losing the draft.
 `/menu` or Ctrl+K with an empty composer opens navigation and tools. Ctrl+K while
 typing still deletes to the end of the line.
@@ -250,7 +279,7 @@ lina settings set rea on
 # Disable again: lina settings set rea off
 ```
 
-This applies to both agents from their next turn. LINA inherits only the `rea`
+For Codex and Claude Code this applies from the next turn. LINA inherits only the `rea`
 server; other personal MCP servers and plugins stay disabled. In Full access, both agents get the
 REA toolset. Restricted access uses static inspection tools,
 including opening binaries/APKs and reading decompilation evidence. Target changes,
@@ -404,7 +433,7 @@ TypeScript on Node 22, with one daemon and two clients. See [docs/ARCHITECTURE.m
 ```
 src/shared   contract: types, REST/WS protocol, client, event reducer (used by both UIs)
 src/server   daemon: SQLite event log (node:sqlite + FTS5), git isolation, runner, HTTP/WS
-src/server/agents   Claude Code + Codex drivers (stream parsers), models, doctor, mock agent
+src/server/agents   Agent drivers and stream parsers, models, doctor, mock agent
 src/cli      `lina` command + Ink terminal UI
 web          React web UI (served by the daemon)
 ```
@@ -448,7 +477,7 @@ The release is checked with unit/integration tests, TypeScript checks and produc
 * **Integration conflicts.** Parallel conflicts are resolved by the lead agent. If markers remain, LINA aborts
   the merge and the session stops at a failed step for you to retry; it never commits markers.
 
-### Delegate implementation to Freebuff
+### Delegate implementation to Freebuff in the classic profile
 
 With the Freebuff CLI installed and logged in, run `/delegate` to let Codex plan, Claude critique, Freebuff implement and address findings, and both Codex and Claude review the actual changes. Then send a task or `/goal <objective>`. The team is preserved for goal workflows. Use `/models freebuff` and `lina doctor` to check availability.
 

@@ -30,7 +30,7 @@ export const PROJECTS: Project[] = [
 export function baseSession(id: string, projectId: string, title: string, over: Partial<Session> = {}): Session {
   return {
     id, projectId, title, status: 'idle', phase: 'idle', round: 0, createdAt: T0, updatedAt: T0 + 40 * MIN,
-    config: { mode: 'pair', developer: 'codex', reviewer: 'claude', models: { codex: { model: 'gpt-6.1-sol', effort: 'medium' }, claude: { model: 'opus' }, freebuff: { model: 'auto' } }, maxRounds: 3, network: false },
+    config: { mode: 'pair', developer: 'codex', reviewer: 'claude', models: { codex: { model: 'gpt-6.1-sol', effort: 'medium' }, claude: { model: 'opus' }, freebuff: { model: 'auto' }, antigravity: { model: 'gemini-test' } }, maxRounds: 3, network: false },
     workspacePath: `/home/sam/.lina/workspaces/${id}`, branch: `lina/${id.slice(4, 10)}`, baseCommit: '9f3c2a1d7e', headCommit: undefined,
     usage: zeroUsage(), lastSeq: 0, pendingMessages: 0, ...over,
   };
@@ -249,7 +249,7 @@ export function mainFixture(): SessionSnapshot {
 
   const session = baseSession(sid, 'prj_atlas', 'Rate-limit the login endpoint', {
     status: 'awaiting_approval', phase: 'awaiting_approval', round: 3, lastSeq: list.length, headCommit: 'c7d02b5e19', branch: 'lina/x7k2q9',
-    usage: { codex: usage(412_800, 21_340, 301_000, 2.84, 4), claude: usage(286_100, 9_870, 190_400, 1.96, 4), freebuff: usage(0, 0, 0, 0, 0) }, updatedAt: Date.now() - 1 * MIN,
+    usage: { codex: usage(412_800, 21_340, 301_000, 2.84, 4), claude: usage(286_100, 9_870, 190_400, 1.96, 4), freebuff: usage(0, 0, 0, 0, 0), antigravity: usage(0, 0, 0, 0, 0) }, updatedAt: Date.now() - 1 * MIN,
   });
   return {
     session, project: PROJECTS[0], events: list, findings: final,
@@ -257,7 +257,7 @@ export function mainFixture(): SessionSnapshot {
       agents: {
         codex: { status: 'idle', role: 'developer', since: Date.now() - 30 * MIN, model: 'gpt-6.1-sol' },
         claude: { status: 'thinking', role: 'reviewer', since: Date.now() - 18_000, model: 'claude-opus-5-5' },
-        freebuff: { status: 'idle', since: Date.now() - 30 * MIN },
+        antigravity: { status: 'idle', since: Date.now() }, freebuff: { status: 'idle', since: Date.now() - 30 * MIN },
       },
       streams: { s_claude_1: { agent: 'claude', text: "Short answer: **yes**, if Fly's edge proxy sits in front of the app, `req.ip` is the proxy address. Fly appends the client IP as the last hop, so trusting exactly one hop is safe:\n\n```ts\n// src/app.ts\napp.set('trust proxy', 1);\n```\n\nWith that, " } },
       rateLimits: {},
@@ -277,8 +277,8 @@ export function runningFixture(): SessionSnapshot {
   ev('activity', 'claude', { agent: 'claude', id: 'c3', kind: 'command', title: 'npx tsc --noEmit', state: 'running', source: 'observed' }, 45.5);
   const session = baseSession(sid, 'prj_atlas', 'Stripe webhook schema migration', {
     status: 'running', phase: 'implementing', round: 1, lastSeq: list.length, updatedAt: Date.now() - 20_000, mock: true,
-    config: { mode: 'architect', developer: 'claude', reviewer: 'codex', models: { codex: { model: 'gpt-6-astra', effort: 'high' }, claude: { model: 'opus' }, freebuff: { model: 'auto' } }, maxRounds: 3, network: false, mock: true },
-    usage: { codex: usage(0, 0, 0, 0, 0), claude: usage(98_200, 4_100, 61_000, 0.71, 2), freebuff: usage(0, 0, 0, 0, 0) }, pendingMessages: 1,
+    config: { mode: 'architect', developer: 'claude', reviewer: 'codex', models: { codex: { model: 'gpt-6-astra', effort: 'high' }, claude: { model: 'opus' }, freebuff: { model: 'auto' }, antigravity: { model: 'gemini-test' } }, maxRounds: 3, network: false, mock: true },
+    usage: { codex: usage(0, 0, 0, 0, 0), claude: usage(98_200, 4_100, 61_000, 0.71, 2), freebuff: usage(0, 0, 0, 0, 0), antigravity: usage(0, 0, 0, 0, 0) }, pendingMessages: 1,
   });
   return {
     session, project: PROJECTS[0], events: list, findings: [],
@@ -286,7 +286,7 @@ export function runningFixture(): SessionSnapshot {
       agents: {
         claude: { status: 'running', detail: 'npx tsc --noEmit', role: 'developer', since: Date.now() - 12_000, model: 'claude-opus-5-5' },
         codex: { status: 'waiting', role: 'reviewer', since: Date.now() - 14 * MIN, model: 'gpt-6-astra' },
-        freebuff: { status: 'idle', since: Date.now() - 14 * MIN },
+        antigravity: { status: 'idle', since: Date.now() }, freebuff: { status: 'idle', since: Date.now() - 14 * MIN },
       },
       streams: {}, rateLimits: {},
     },
@@ -328,6 +328,7 @@ export const MODELS: Record<AgentId, AgentModels> = {
       { id: 'claude-opus-5-5', label: 'claude-opus-5-5', source: 'observed' },
     ],
   },
+  antigravity: { agent: 'antigravity', installed: false, models: [], defaultModel: 'gemini-test', discoveredVia: 'fixture' },
   freebuff: {
     agent: 'freebuff', installed: true, version: '0.2.34', defaultModel: 'glm-5.3-flash', discoveredVia: 'freebuff settings.json',
     models: [

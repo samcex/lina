@@ -1,6 +1,6 @@
 // SQLite persistence (node:sqlite, synchronous). WAL mode, versioned migrations.
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { AGENT_IDS, byAgent, emptyUsageTotals, type Actor, type AgentId, type AnyLinaEvent, type Attachment, type EventType, type Project, type SearchHit, type Session, type UsageTotals } from '../shared/types.js';
+import { ALL_AGENT_IDS, byAgent, emptyUsageTotals, type Actor, type AgentId, type AnyLinaEvent, type Attachment, type EventType, type Project, type SearchHit, type Session, type UsageTotals } from '../shared/types.js';
 
 const MIGRATIONS: string[] = [
   // v1
@@ -164,7 +164,7 @@ export class Db {
       round: Number(r.round), createdAt: Number(r.created_at), updatedAt: Number(r.updated_at),
       config: JSON.parse(String(r.config)),
       workspacePath: String(r.workspace_path), branch: String(r.branch), baseCommit: String(r.base_commit),
-      usage: byAgent((a) => ({ ...emptyUsage(), ...usage[a] })),
+      usage: { ...usage, ...byAgent((a) => ({ ...emptyUsage(), ...usage[a] })) },
       lastSeq: Number(r.last_seq), pendingMessages: Number(r.pending_messages),
     };
     if (r.head_commit) s.headCommit = String(r.head_commit);
@@ -250,9 +250,9 @@ export class Db {
       UNION ALL
       SELECT actor, data, seq FROM (
         SELECT actor, data, seq, ROW_NUMBER() OVER (PARTITION BY actor ORDER BY seq DESC) AS position
-        FROM events WHERE session_id = ? AND type = 'message' AND actor IN (${AGENT_IDS.map(()=>'?').join(',')})
+        FROM events WHERE session_id = ? AND type = 'message' AND actor IN (${ALL_AGENT_IDS.map(()=>'?').join(',')})
       ) WHERE position <= 2
-    ) ORDER BY seq ASC`).all(sessionId, recipient, sessionId, ...AGENT_IDS) as Row[];
+    ) ORDER BY seq ASC`).all(sessionId, recipient, sessionId, ...ALL_AGENT_IDS) as Row[];
     return rows.map((r) => {
       const data = JSON.parse(String(r.data));
       const text = String(data.text ?? '');

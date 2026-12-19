@@ -104,7 +104,7 @@ export function parseCounts(output: string): { passed?: number; failed?: number 
 }
 
 // Files and directories with credentials that sandboxed tests must not read (masked with an empty tmpfs or /dev/null).
-const SECRET_DIRS = ['.ssh', '.gnupg', '.codex', '.claude', '.lina', '.aws', '.azure', '.kube', '.docker', '.config/gh', '.config/gcloud', '.password-store'];
+const SECRET_DIRS = ['.ssh', '.gnupg', '.codex', '.gemini', '.claude', '.lina', '.aws', '.azure', '.kube', '.docker', '.config/gh', '.config/gcloud', '.password-store'];
 const SECRET_FILES = ['.claude.json', '.netrc', '.npmrc', '.pypirc', '.git-credentials'];
 
 /**

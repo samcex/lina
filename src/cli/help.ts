@@ -1,5 +1,5 @@
 import { MODE_DESCRIPTION, MODE_LABEL } from '../shared/reducer.js';
-import { AGENT_IDS, AGENT_LABEL, LINA_VERSION } from '../shared/types.js';
+import { AGENT_IDS, AGENT_LABEL, ANTIGRAVITY_PROFILE, LINA_VERSION } from '../shared/types.js';
 import { bold, dim, fg, padAnsi, wrapAnsi } from './ansi.js';
 import { CLI_MODES } from './args.js';
 import { TEAM_SPEC_EXAMPLE } from './team.js';
@@ -20,7 +20,7 @@ export function helpText(): string {
   const h = (s: string) => bold(fg(C.lina)(s));
   const c = (s: string) => fg(C.codex)(s);
   const k = (s: string) => fg(C.claudeSoft)(s);
-  return `${bold(fg(C.lina)('◆ LINA'))} ${dim(`v${LINA_VERSION}`)} — ${AGENT_LABEL.codex} + ${AGENT_LABEL.claude} + ${AGENT_LABEL.freebuff}, working as one team
+  return `${bold(fg(C.lina)('◆ LINA'))} ${dim(`v${LINA_VERSION}`)} — ${AGENT_IDS.map(a => AGENT_LABEL[a]).join(' + ')}, working as one team
 
 ${h('Usage')}
   ${c('lina')}                              Open the interactive terminal UI for this project
@@ -48,7 +48,7 @@ ${h('Usage')}
   ${c('lina models set')} <${AGENT_IDS.join('|')}> <model> [--effort low|medium|high|xhigh|max]
                                     Set the default model (and effort) for an agent
   ${c('lina settings')} [--json]          Show the defaults for new sessions (mode, team, sandboxes…)
-  ${c('lina settings set')} <key> <value>   access (full|restricted) | rea (on|off) | mode | developer | max-rounds | team | test-sandbox | claude-sandbox
+  ${c('lina settings set')} <key> <value>   access (full|restricted) | rea (on|off) | mode | developer | max-rounds | team | test-sandbox${ANTIGRAVITY_PROFILE ? '' : ' | claude-sandbox'}
   ${c('lina doctor')} [--live]              Check CLIs, auth, sandbox, git (--live runs real probes)
   ${c('lina daemon')} start|stop|restart|status|run|logs|enable|disable [-f] [-n N]
                                     Manage the background daemon (agents keep running in it)
@@ -67,8 +67,8 @@ ${h('Session options')} ${dim('(for lina, lina "<task>", lina attach)')}
                           plan/critic: ${AGENT_IDS.join('|')}|none · dev: ${AGENT_IDS.join('|')} · review: one agent, two joined with +, or none
   --max-rounds N          Review rounds before escalating to you (1–20)
   --codex-model <id>      e.g. gpt-6.1-sol        --codex-effort low|medium|high|xhigh|max
-  --claude-model <id>     e.g. opus, sonnet        --claude-effort low|medium|high|xhigh|max
-                          (freebuff runs its own model — pick it inside the Freebuff CLI with /model)
+${ANTIGRAVITY_PROFILE ? '  --antigravity-model <id> (see agy models)     --antigravity-effort low|medium|high|xhigh|max' : `  --claude-model <id>     e.g. opus, sonnet        --claude-effort low|medium|high|xhigh|max
+                          (freebuff runs its own model — pick it inside the Freebuff CLI with /model)`}
   --mock                  Scripted demo agents (no real agent calls); badged in the UI
   -h, --help              Show this help          -v, --version   Show the version
 

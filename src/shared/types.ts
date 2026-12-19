@@ -1,12 +1,18 @@
 // LINA shared domain model. This file is the contract between the daemon,
 // the terminal UI and the web UI. Keep it dependency-free (runs in Node and browser).
 
-export const LINA_VERSION = '0.1.20';
+export const LINA_VERSION = '0.1.21';
 
-export type AgentId = 'codex' | 'claude' | 'freebuff';
-export const AGENT_IDS: AgentId[] = ['codex', 'claude', 'freebuff'];
+/** Historical authors stay addressable, but only active providers can be invoked. */
+export const ALL_AGENT_IDS = ['codex', 'claude', 'freebuff', 'antigravity'] as const;
+export type AgentId = typeof ALL_AGENT_IDS[number];
+export const ANTIGRAVITY_PROFILE = (typeof document !== 'undefined'
+  ? document.documentElement?.dataset?.agentProfile
+  : (globalThis as { process?: { env?: Record<string, string> } }).process?.env?.LINA_AGENT_PROFILE) === 'antigravity';
+export const AGENT_IDS: AgentId[] = ANTIGRAVITY_PROFILE ? ['codex', 'antigravity'] : ['codex', 'claude', 'freebuff'];
+export const ANTIGRAVITY_MODEL = 'gemini-4-neon-high';
 /** Display names, shared by the daemon, the terminal UI and the web UI. */
-export const AGENT_LABEL: Record<AgentId, string> = { codex: 'Codex', claude: 'Claude', freebuff: 'Freebuff' };
+export const AGENT_LABEL: Record<AgentId, string> = { codex: 'Codex', claude: 'Claude', freebuff: 'Freebuff', antigravity: 'Antigravity' };
 /**
  * The agent that acts as `a`'s counterpart in two-agent playbooks (pair, architect, parallel,
  * compete, cross-review): the first agent in the canonical order that is not `a`. With Codex and
@@ -63,7 +69,9 @@ export interface TeamConfig {
 }
 
 /** Freebuff implements the reviewed plan; both supervisors review its actual diff. */
-export const DELEGATION_TEAM: TeamConfig = { planner: 'codex', planCritic: 'claude', developer: 'freebuff', reviewers: ['codex', 'claude'] };
+export const DELEGATION_TEAM: TeamConfig = ANTIGRAVITY_PROFILE
+  ? { planner: 'codex', planCritic: null, developer: 'antigravity', reviewers: ['codex'] }
+  : { planner: 'codex', planCritic: 'claude', developer: 'freebuff', reviewers: ['codex', 'claude'] };
 
 /** The concrete pipeline a session follows. parallel/compete are not team-based and return their lead's pair team. */
 export function teamOf(cfg: Pick<SessionConfig, 'mode' | 'developer' | 'reviewer' | 'team'>): TeamConfig {
@@ -518,9 +526,11 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   accessMode: 'full',
-  models: { codex: { model: 'gpt-6.1-sol', effort: 'medium' }, claude: { model: 'opus' }, freebuff: { model: 'auto' } },
-  developer: 'codex',
-  defaultMode: 'pair',
+  models: byAgent<AgentModelChoice>((a) => a === 'codex' ? { model: 'gpt-6.1-sol', effort: 'medium' }
+    : { model: a === 'antigravity' ? ANTIGRAVITY_MODEL : a === 'claude' ? 'opus' : 'auto' }),
+  developer: ANTIGRAVITY_PROFILE ? 'antigravity' : 'codex',
+  defaultMode: ANTIGRAVITY_PROFILE ? 'custom' : 'pair',
+  ...(ANTIGRAVITY_PROFILE ? { team: DELEGATION_TEAM } : {}),
   maxRounds: 3,
   turnTimeoutMs: 30 * 60_000,
   idleTimeoutMs: 10 * 60_000,

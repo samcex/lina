@@ -13,6 +13,8 @@ export const AGENTS: AgentId[] = AGENT_IDS;
 export interface GlobalOptions {
   project?: string;
   codexModel?: string;
+  antigravityModel?: string;
+  antigravityEffort?: Effort;
   claudeModel?: string;
   codexEffort?: Effort;
   claudeEffort?: Effort;
@@ -57,6 +59,8 @@ const FLAGS: Record<string, FlagSpec> = {
   '--qr': { key: 'qr', takesValue: false, scope: 'local' },
   '--project': { key: 'project', takesValue: true, scope: 'global' },
   '--codex-model': { key: 'codexModel', takesValue: true, scope: 'global' },
+  '--antigravity-model': { key: 'antigravityModel', takesValue: true, scope: 'global' },
+  '--antigravity-effort': { key: 'antigravityEffort', takesValue: true, scope: 'global' },
   '--claude-model': { key: 'claudeModel', takesValue: true, scope: 'global' },
   '--codex-effort': { key: 'codexEffort', takesValue: true, scope: 'global' },
   '--claude-effort': { key: 'claudeEffort', takesValue: true, scope: 'global' },
@@ -181,7 +185,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     const g = out.global as Record<string, unknown>;
     const f = out.flags as Record<string, unknown>;
     switch (spec.key) {
-      case 'codexEffort': case 'claudeEffort': g[spec.key] = oneOf(name, value!, EFFORTS); break;
+      case 'codexEffort': case 'antigravityEffort': case 'claudeEffort': g[spec.key] = oneOf(name, value!, EFFORTS); break;
       case 'effort': f.effort = oneOf(name, value!, EFFORTS); break;
       case 'developer': g.developer = oneOf(name, value!, AGENTS); break;
       case 'workspaceMode': g.workspaceMode = oneOf(name, value!, ['direct', 'isolated']); break;

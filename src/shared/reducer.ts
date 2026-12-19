@@ -75,7 +75,7 @@ function applyLive(v: SessionView, live: LiveState): SessionView {
   const agents = { ...v.agents };
   for (const id of Object.keys(live.agents) as AgentId[]) {
     const a = live.agents[id];
-    agents[id] = { ...agents[id], status: a.status, detail: a.detail, role: a.role, since: a.since, model: a.model ?? agents[id].model };
+    agents[id] = { ...(agents[id] ?? emptyAgent()), status: a.status, detail: a.detail, role: a.role, since: a.since, model: a.model ?? agents[id]?.model };
   }
   return { ...v, agents };
 }

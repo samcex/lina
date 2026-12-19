@@ -200,6 +200,8 @@
 
 /* Per-actor accent: any element with data-actor / data-agent gets --a / --a-soft / --a-line. */
 [data-actor='codex'], [data-agent='codex'] { --a: var(--glacier); --a-hi: var(--glacier-hi); --a-soft: var(--glacier-soft); --a-line: var(--glacier-line); }
+[data-actor='antigravity'], [data-agent='antigravity'] { --a: #91b7ff; --a-hi: #c0d6ff; --a-soft: #528cff1f; --a-line: #528cff66; }
+[data-theme='light'] :is([data-actor='antigravity'], [data-agent='antigravity']) { --a: #2057b6; --a-hi: #133e89; }
 [data-actor='claude'], [data-agent='claude'] { --a: var(--ember); --a-hi: var(--ember-hi); --a-soft: var(--ember-soft); --a-line: var(--ember-line); }
 [data-actor='freebuff'], [data-agent='freebuff'] { --a: var(--freebuff); --a-hi: var(--freebuff-hi); --a-soft: var(--freebuff-soft); --a-line: var(--freebuff-line); }
 [data-actor='lina'] { --a: var(--iris); --a-hi: var(--iris-hi); --a-soft: var(--iris-soft); --a-line: var(--iris-line); }

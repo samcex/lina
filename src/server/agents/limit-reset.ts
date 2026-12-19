@@ -11,6 +11,9 @@ export function usageResetHint(message: string, now = Date.now()): number | unde
   if (iso) return future(Date.parse(iso[1]));
   const epoch = /(?:reset(?:s|_at|At)?[\s:="']+|\|)(\d{10}(?:\d{3})?)(?!\d)/i.exec(message);
   if (epoch) return future(Number(epoch[1]) * (epoch[1].length === 10 ? 1000 : 1));
+  // Antigravity reports compact durations, for example "Resets in 25h47m49s".
+  const compact = /(?:reset\w*|retry|try again)\s+in\s+(?=\d)(?:(\d+)d\s*)?(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?(?=[.,\s]|$)/i.exec(message);
+  if (compact) return now + Math.max(1000, compact.slice(1).reduce((ms, n, i) => ms + Number(n || 0) * [86400000, 3600000, 60000, 1000][i], 0));
   const relative = /(?:try again|reset\w*|retry)[^\n]{0,15}?\bin\s+(\d+(?:\.\d+)?)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)/i.exec(message);
   if (relative) return now + Math.max(1000, Number(relative[1]) * (/^h/i.test(relative[2]) ? 3600000 : /^m/i.test(relative[2]) ? 60000 : 1000));
   const wall = /(?:resets?(?:\s+(?:at|on))?|try again at)\s+(?:(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:,?\s+(\d{4}))?,?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\s*\(([^)]+)\))?/i.exec(message);

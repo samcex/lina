@@ -1,3 +1,4 @@
+import { peerOf } from '../../shared/types.js';
 import { panelAgentsFor } from '../team.js';
 // Pure line builders for the TUI chrome: header, agent panels, composer, footer.
 import type { AgentView, SessionView } from '../../shared/reducer.js';
@@ -26,7 +27,7 @@ const SHORT_PHASE: Partial<Record<Phase, string>> = { awaiting_approval: 'Approv
 export function railFor(cfg?: Partial<Pick<SessionConfig, 'mode' | 'developer' | 'reviewer' | 'team' | 'workspaceMode' | 'interactionMode'>>): Phase[] {
   if (!cfg?.mode) return PIPELINE;
   const dev: AgentId = cfg.developer ?? 'codex';
-  return pipelineFor({ mode: cfg.mode, developer: dev, reviewer: cfg.reviewer ?? (dev === 'codex' ? 'claude' : 'codex'), team: cfg.team, workspaceMode: cfg.workspaceMode, interactionMode: cfg.interactionMode });
+  return pipelineFor({ mode: cfg.mode, developer: dev, reviewer: cfg.reviewer ?? peerOf(dev), team: cfg.team, workspaceMode: cfg.workspaceMode, interactionMode: cfg.interactionMode });
 }
 
 export function pipelineRail(phase: Phase, compact: boolean, pipeline: Phase[] = PIPELINE): string {
@@ -88,7 +89,7 @@ export function headerLines(h: HeaderInput): string[] {
   rightBits.push(connIndicator(h.conn, h.everOpen));
   const line1 = spread(left1, rightBits.join('  '), width);
 
-  const reviewer: AgentId = h.developer === 'codex' ? 'claude' : 'codex';
+  const reviewer: AgentId = peerOf(h.developer);
   const c = h.config ?? {};
   const cfg: Pick<SessionConfig, 'mode' | 'developer' | 'reviewer' | 'team' | 'workspaceMode' | 'interactionMode'> = { mode: c.mode ?? h.mode ?? 'pair', developer: c.developer ?? h.developer, reviewer: c.reviewer ?? reviewer, team: c.team, workspaceMode: view?.session.config.workspaceMode ?? c.workspaceMode, interactionMode: view?.session.config.interactionMode ?? c.interactionMode };
   const m = (a: AgentId) => `${fg(actorColor(a))(a)} ${fg(C.text)(modelLabel(h.models[a]))}${dim(' ' + roleTags(a, cfg))}`;

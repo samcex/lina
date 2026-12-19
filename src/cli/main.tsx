@@ -1,4 +1,5 @@
 // `lina` entry point: argument parsing, command dispatch, and the interactive TUI.
+import './profile.js';
 import React from 'react';
 import { render } from 'ink';
 import { DEFAULT_SETTINGS, LINA_VERSION, type Session, type Settings } from '../shared/types.js';

@@ -1,6 +1,6 @@
 // Global settings stored in the db (k='settings'), merged over DEFAULT_SETTINGS.
 import {
-  AGENT_IDS, DEFAULT_SETTINGS, IMPLEMENTED_MODES, type AgentId, type AgentModelChoice, type Effort, type Settings, type TeamConfig,
+  AGENT_IDS, byAgent, DEFAULT_SETTINGS, IMPLEMENTED_MODES, type AgentId, type AgentModelChoice, type Effort, type Settings, type TeamConfig,
 } from '../shared/types.js';
 import type { Db } from './db.js';
 import { LinaError } from './util.js';
@@ -17,6 +17,7 @@ export function validateModelChoice(agent: string, c: unknown): AgentModelChoice
   const e = (c as { effort?: unknown }).effort;
   if (typeof m !== 'string' || !m.trim() || m.trim().startsWith('/')) throw new LinaError(`Model for ${agent} must be a model ID, not a slash command`, 'invalid');
   if (e !== undefined && e !== null && !(EFFORTS as unknown[]).includes(e)) throw new LinaError(`Invalid effort for ${agent}: ${String(e)}`, 'invalid');
+  if (agent === 'antigravity' && e === 'ultra') throw new LinaError('Antigravity supports effort up to max', 'invalid');
   return e ? { model: m.trim(), effort: e as Effort } : { model: m.trim() };
 }
 
@@ -60,11 +61,10 @@ export function getSettings(db: Db): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
-    models: {
-      codex: { ...DEFAULT_SETTINGS.models.codex, ...stored.models?.codex },
-      claude: { ...DEFAULT_SETTINGS.models.claude, ...stored.models?.claude },
-      freebuff: { ...DEFAULT_SETTINGS.models.freebuff, ...stored.models?.freebuff },
-    },
+    developer: isAgentId(stored.developer) ? stored.developer : DEFAULT_SETTINGS.developer,
+    ...(stored.team && [stored.team.planner, stored.team.planCritic, stored.team.developer, ...stored.team.reviewers].some(a => a && !isAgentId(a))
+      ? { team: DEFAULT_SETTINGS.team } : {}),
+    models: byAgent(a => ({ ...DEFAULT_SETTINGS.models[a], ...stored.models?.[a] })),
   };
 }
 

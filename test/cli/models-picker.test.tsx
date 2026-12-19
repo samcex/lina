@@ -17,7 +17,7 @@ afterEach(() => { cleanup?.(); cleanup = undefined; });
 
 function harness({ agent, developer = 'codex', app = false, fail = false }: { agent?: AgentId; developer?: AgentId; app?: boolean; fail?: boolean } = {}) {
   const snap = snapshot();
-  snap.session = { ...snap.session, config: { ...snap.session.config, developer, models: { codex: { model: 'gpt-beta', effort: 'high' }, claude: { model: 'opus', effort: 'medium' }, freebuff: { model: 'auto' } } } };
+  snap.session = { ...snap.session, config: { ...snap.session.config, developer, models: { codex: { model: 'gpt-beta', effort: 'high' }, claude: { model: 'opus', effort: 'medium' }, freebuff: { model: 'auto' }, antigravity: { model: 'gemini-test' } } } };
   const catalog = Object.fromEntries(AGENT_IDS.map((a) => [a, {
     agent: a, installed: true, discoveredVia: 'fixture',
     models: (a === 'codex' ? ['gpt-alpha', 'gpt-beta', 'gpt-gamma'] : a === 'freebuff' ? ['glm-5.3-flash', 'auto'] : ['opus', 'sonnet']).map((id) => ({ id, label: id, source: 'catalog', efforts: ['low', 'medium', 'high'], defaultEffort: 'medium' })),

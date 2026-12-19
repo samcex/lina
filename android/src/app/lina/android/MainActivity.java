@@ -245,7 +245,7 @@ public final class MainActivity extends Activity {
     composeActions.addView(
         Design.icon(this, "attach", "Attach", v -> pickFile()),
         new LinearLayout.LayoutParams(dp(44), dp(44)));
-    composerHint = label("Codex + Claude", 11);
+    composerHint = label("Team", 11);
     composerHint.setTextColor(MUTED);
     composerHint.setPadding(dp(8), 0, 0, 0);
     composeActions.addView(composerHint, new LinearLayout.LayoutParams(0, -2, 1));
@@ -733,7 +733,7 @@ public final class MainActivity extends Activity {
     if (config != null)
       setText(
           composerHint,
-          (config.optString("developer", "codex").equals("claude") ? "Claude" : "Codex")
+          agentName(config.optString("developer", "codex"))
               + " · "
               + config.optString("mode", "pair"));
     updateActivity();
@@ -942,13 +942,15 @@ public final class MainActivity extends Activity {
                 ? "Workspace"
                 : title.startsWith("codex")
                     ? "Codex"
+                    : title.startsWith("antigravity") ? "Antigravity"
+                    : title.startsWith("freebuff") ? "Freebuff"
                     : title.startsWith("claude") ? "Claude" : title;
     TextView h = label(author, 12);
     h.setTypeface(Typeface.create("sans-serif-medium", 0));
     h.setTextColor(
         user
             ? Design.ACCENT
-            : notice ? MUTED : title.startsWith("claude") ? 0xffdfac8e : Design.ACCENT);
+            : notice ? MUTED : title.startsWith("antigravity") ? 0xff91b7ff : title.startsWith("claude") ? 0xffdfac8e : Design.ACCENT);
     h.setPadding(0, 0, 0, dp(8));
     outer.addView(h);
     TextView t = label("", notice ? 13 : 16);
@@ -1190,7 +1192,24 @@ public final class MainActivity extends Activity {
         false);
   }
 
+  private static String agentName(String id) {
+    if (id.equals("codex")) return "Codex";
+    if (id.equals("antigravity")) return "Antigravity";
+    if (id.equals("freebuff")) return "Freebuff";
+    return id.equals("claude") ? "Claude" : id;
+  }
+
+  private static String peerFor(JSONObject config) {
+    JSONObject models = config.optJSONObject("models");
+    return models != null && models.has("antigravity") ? "antigravity" : "claude";
+  }
+
+  private String sessionPeer() {
+    return peerFor(snapshot.optJSONObject("session").optJSONObject("config"));
+  }
+
   private void showSessionOptions(String project, JSONObject defaults) {
+    final String peer = peerFor(defaults);
     JSONObject projectSettings = null;
     for (int i = 0; i < projects.length(); i++) {
       JSONObject candidate = projects.optJSONObject(i);
@@ -1211,7 +1230,7 @@ public final class MainActivity extends Activity {
     select(modes, defaults.optString("defaultMode", "pair"));
     form.addView(label("Team mode", 13));
     form.addView(modes);
-    Spinner developer = spinner(new String[] {"codex", "claude"});
+    Spinner developer = spinner(new String[] {"codex", peer});
     JSONObject savedTeam = defaults.optJSONObject("team");
     select(
         developer,
@@ -1225,16 +1244,16 @@ public final class MainActivity extends Activity {
     CheckBox isolated = check("Isolated workspace", false);
     form.addView(isolated);
     LinearLayout custom = column();
-    Spinner planner = spinner(new String[] {"none", "codex", "claude"}),
-        critic = spinner(new String[] {"none", "codex", "claude"});
+    Spinner planner = spinner(new String[] {"none", "codex", peer}),
+        critic = spinner(new String[] {"none", "codex", peer});
     custom.addView(label("Planner", 13));
     custom.addView(planner);
     custom.addView(label("Plan reviewer", 13));
     custom.addView(critic);
     CheckBox reviewCodex = check("Codex reviews code", false),
-        reviewClaude = check("Claude reviews code", true);
+        reviewPeer = check(agentName(peer) + " reviews code", true);
     custom.addView(reviewCodex);
-    custom.addView(reviewClaude);
+    custom.addView(reviewPeer);
     form.addView(custom);
     JSONObject team = defaults.optJSONObject("team");
     if (team != null) {
@@ -1242,11 +1261,11 @@ public final class MainActivity extends Activity {
       select(critic, team.optString("planCritic", "none"));
       JSONArray reviewers = team.optJSONArray("reviewers");
       reviewCodex.setChecked(false);
-      reviewClaude.setChecked(false);
+      reviewPeer.setChecked(false);
       if (reviewers != null)
         for (int i = 0; i < reviewers.length(); i++) {
           if (reviewers.optString(i).equals("codex")) reviewCodex.setChecked(true);
-          if (reviewers.optString(i).equals("claude")) reviewClaude.setChecked(true);
+          if (reviewers.optString(i).equals(peer)) reviewPeer.setChecked(true);
         }
     }
     Runnable enforceWorkspace =
@@ -1324,7 +1343,7 @@ public final class MainActivity extends Activity {
                               "developer",
                               dev,
                               "reviewer",
-                              dev.equals("codex") ? "claude" : "codex",
+                              dev.equals("codex") ? peer : "codex",
                               "workspaceMode",
                               isIsolated ? "isolated" : "direct",
                               "interactionMode",
@@ -1339,7 +1358,7 @@ public final class MainActivity extends Activity {
                       if (mode.equals("custom")) {
                         JSONArray reviewers = new JSONArray();
                         if (reviewCodex.isChecked()) reviewers.put("codex");
-                        if (reviewClaude.isChecked()) reviewers.put("claude");
+                        if (reviewPeer.isChecked()) reviewers.put(peer);
                         String plan = planner.getSelectedItem().toString(),
                             critique = critic.getSelectedItem().toString();
                         put(
@@ -1573,7 +1592,7 @@ public final class MainActivity extends Activity {
           .optString("mode")
           .equals("compete")) {
         options.add("Choose Codex");
-        options.add("Choose Claude");
+        options.add("Choose " + agentName(sessionPeer()));
       }
     }
     new AlertDialog.Builder(this)
@@ -1608,7 +1627,7 @@ public final class MainActivity extends Activity {
                     id,
                     "POST",
                     "/approval",
-                    json("decision", "choose", "variant", a.endsWith("Codex") ? "codex" : "claude"),
+                    json("decision", "choose", "variant", a.endsWith("Codex") ? "codex" : a.substring(7).toLowerCase(java.util.Locale.ROOT)),
                     false);
               else if (a.equals("Reject"))
                 confirm(
@@ -1653,7 +1672,7 @@ public final class MainActivity extends Activity {
     activityOffset = 0;
     LinearLayout form = column();
     LinearLayout filters = row();
-    for (String name : new String[] {"all", "codex", "claude"}) {
+    for (String name : new String[] {"all", "codex", sessionPeer()}) {
       filters.addView(
           button(
               name.equals("all") ? "All agents" : name,
@@ -1896,7 +1915,7 @@ public final class MainActivity extends Activity {
               snapshot == null ? null : snapshot.optJSONObject("session").optJSONObject("variants");
           ArrayList<String> candidateAgents = new ArrayList<>();
           if (variants != null)
-            for (String agent : new String[] {"codex", "claude"})
+            for (String agent : new String[] {"codex", sessionPeer()})
               if (variants.has(agent)) candidateAgents.add(agent);
           int offset = 1 + candidateAgents.size();
           String[] names = new String[list.length() + offset];
@@ -2155,26 +2174,27 @@ public final class MainActivity extends Activity {
     if (snapshot == null) return;
     final String id = sessionId;
     JSONObject config = snapshot.optJSONObject("session").optJSONObject("config");
+    final String peer = peerFor(config);
     JSONObject existing = config.optJSONObject("models");
     LinearLayout form = column();
-    EditText codex = input("Codex model", false), claude = input("Claude model", false);
+    EditText codex = input("Codex model", false), peerInput = input(agentName(peer) + " model", false);
     codex.setText(existing.optJSONObject("codex").optString("model"));
-    claude.setText(existing.optJSONObject("claude").optString("model"));
+    peerInput.setText(existing.optJSONObject(peer).optString("model"));
     String[] efforts =
         new String[] {"provider default", "low", "medium", "high", "xhigh", "max", "ultra"};
-    Spinner codexEffort = spinner(efforts), claudeEffort = spinner(efforts);
+    Spinner codexEffort = spinner(efforts), peerEffort = spinner(peer.equals("antigravity") ? java.util.Arrays.copyOf(efforts, efforts.length - 1) : efforts);
     select(codexEffort, existing.optJSONObject("codex").optString("effort", "provider default"));
-    select(claudeEffort, existing.optJSONObject("claude").optString("effort", "provider default"));
+    select(peerEffort, existing.optJSONObject(peer).optString("effort", "provider default"));
     form.addView(label("Codex model", 13));
     form.addView(codex);
     modelActions(form, "codex", codex);
     form.addView(label("Codex effort", 13));
     form.addView(codexEffort);
-    form.addView(label("Claude model", 13));
-    form.addView(claude);
-    modelActions(form, "claude", claude);
-    form.addView(label("Claude effort", 13));
-    form.addView(claudeEffort);
+    form.addView(label(agentName(peer) + " model", 13));
+    form.addView(peerInput);
+    modelActions(form, peer, peerInput);
+    form.addView(label(agentName(peer) + " effort", 13));
+    form.addView(peerEffort);
     boolean isolated = !config.optString("workspaceMode").equals("direct");
     CheckBox workflow =
         check(
@@ -2192,11 +2212,11 @@ public final class MainActivity extends Activity {
             "Save",
             (d, w) -> {
               JSONObject codexChoice = json("model", codex.getText().toString().trim()),
-                  claudeChoice = json("model", claude.getText().toString().trim());
+                  peerChoice = json("model", peerInput.getText().toString().trim());
               if (!codexEffort.getSelectedItem().equals("provider default"))
                 put(codexChoice, "effort", codexEffort.getSelectedItem());
-              if (!claudeEffort.getSelectedItem().equals("provider default"))
-                put(claudeChoice, "effort", claudeEffort.getSelectedItem());
+              if (!peerEffort.getSelectedItem().equals("provider default"))
+                put(peerChoice, "effort", peerEffort.getSelectedItem());
               mutateFor(
                   id,
                   "PATCH",
@@ -2205,7 +2225,7 @@ public final class MainActivity extends Activity {
                       "config",
                       json(
                           "models",
-                          json("codex", codexChoice, "claude", claudeChoice),
+                          json("codex", codexChoice, peer, peerChoice),
                           "interactionMode",
                           workflow.isChecked() ? "workflow" : "chat")),
                   false);

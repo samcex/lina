@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import type { DoctorCheck } from '../../shared/types.js';
+import { ANTIGRAVITY_PROFILE, type DoctorCheck } from '../../shared/types.js';
 import type { RunDoctor } from './types.js';
 import { ensureHome, paths } from '../paths.js';
 import { agentEnv, execText, runProcess, which } from './proc.js';
@@ -80,6 +80,20 @@ async function codexChecks(): Promise<DoctorCheck[]> {
     ? { id: 'codex-auth', label: 'Codex logged in', ok: true, detail: line }
     : { id: 'codex-auth', label: 'Codex logged in', ok: false, detail: line || 'not logged in', hint: 'Run `codex login`.' });
   return out;
+}
+
+async function antigravityChecks(): Promise<DoctorCheck[]> {
+  const { discoverAntigravity, antigravityBin } = await import('./antigravity.js');
+  const info = await discoverAntigravity();
+  const result: DoctorCheck[] = [{ id: 'antigravity', label: 'Antigravity CLI (agy)', ok: !!info.models.length,
+    detail: info.error || (info.version + ' · ' + info.models.length + ' Gemini models'), hint: info.error ? 'Check agy login and agy models.' : undefined }];
+  if (!info.installed) return result;
+  const quota = await execText(antigravityBin(), ['usage'], { cwd: tmpdir(), timeoutMs: 15000 });
+  const rows = quota.stdout.split('\n').filter(row => /^Gemini\b/i.test(row));
+  const exhausted = rows.find(row => /\t0%\t/.test(row));
+  result.push({ id: 'antigravity-usage', label: 'Antigravity Gemini quota', ok: quota.code === 0 && !!rows.length,
+    warn: !!exhausted, detail: exhausted || rows.join(' · ') || 'Could not read Gemini usage. Check agy login.' });
+  return result;
 }
 
 async function claudeChecks(): Promise<DoctorCheck[]> {
@@ -233,8 +247,8 @@ function probeHint(p: SandboxProbe): string {
 
 export const runDoctor: RunDoctor = async (opts) => {
   const checks: DoctorCheck[] = [nodeCheck()];
-  const [git, codex, claude, freebuff, path] = await Promise.all([gitChecks(), codexChecks(), claudeChecks(), freebuffChecks(), pathCheck()]);
-  checks.push(...git, ...codex, ...claude, ...freebuff, dataDirCheck(), path);
+  const [git, codex, claude, extra, path] = await Promise.all([gitChecks(), codexChecks(), ANTIGRAVITY_PROFILE ? [] : claudeChecks(), ANTIGRAVITY_PROFILE ? antigravityChecks() : freebuffChecks(), pathCheck()]);
+  checks.push(...git, ...codex, ...claude, ...extra, dataDirCheck(), path);
   const tests = await probeTests();
   checks.push({
     id: 'test-sandbox', label: 'Test sandbox (bubblewrap) works', ok: tests.ok, ...(tests.ok ? {} : { warn: true }),

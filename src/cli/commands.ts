@@ -209,8 +209,8 @@ export function settingsLines(s: Settings): string[] {
     k('rea', s.reaEnabled ? 'on' : 'off', s.accessMode === 'full' ? 'REA toolset for both agents' : 'REA static inspection tools in restricted mode'),
     k('access', bold(s.accessMode), 'both agents: filesystem, commands and network; applies from the next turn'),
     k('test-sandbox', bold(s.testSandbox ?? 'auto'), s.accessMode === 'full' ? 'inactive with full access' : SANDBOX_HINT[s.testSandbox ?? 'auto']),
-    k('claude-sandbox', bold(s.claudeSandbox ?? 'auto'), s.accessMode === 'full' ? 'inactive for full-access developer turns' : 'OS sandbox for Claude\'s Bash tool'),
-    k('models', `${name('codex')} ${modelLabel(s.models?.codex)}  ${name('claude')} ${modelLabel(s.models?.claude)}`, '`lina models set` to change'),
+    ...(AGENTS.includes('claude') ? [k('claude-sandbox', bold(s.claudeSandbox ?? 'auto'), s.accessMode === 'full' ? 'inactive for full-access developer turns' : 'OS sandbox for Claude\'s Bash tool')] : []),
+    k('models', AGENTS.map(a => `${name(a)} ${modelLabel(s.models?.[a])}`).join('  '), '`lina models set` to change'),
     k('timeouts', dim(`turn ${Math.round(s.turnTimeoutMs / 60000)}m · idle ${Math.round(s.idleTimeoutMs / 60000)}m`)),
   ];
 }
@@ -235,7 +235,7 @@ export async function cmdSettings(a: ParsedArgs) {
   out();
   for (const l of settingsLines(s)) out(l);
   out();
-  out(dim('Change one with `lina settings set <key> <value>`, e.g. `lina settings set team plan=claude,dev=codex,review=claude`.'));
+  out(dim('Change one with `lina settings set <key> <value>`, e.g. `lina settings set team plan=' + AGENTS[1] + ',dev=codex,review=' + AGENTS[1] + '`.'));
 }
 
 export async function cmdPreview(a: ParsedArgs) {

@@ -9,6 +9,8 @@ export const C = {
   codex: '#2DD4BF',
   codexDim: '#0F766E',
   codexSoft: '#99F6E4',
+  antigravity: '#93B6FF',
+  antigravityDim: '#5279CF',
   claude: '#FB923C',
   claudeDim: '#9A4A1F',
   claudeSoft: '#FDBA74',
@@ -37,6 +39,7 @@ export const AGENT_NAME: Record<AgentId, string> = AGENT_LABEL;
 export function actorColor(a: Actor | 'lina'): string {
   switch (a) {
     case 'codex': return C.codex;
+    case 'antigravity': return C.antigravity;
     case 'claude': return C.claude;
     case 'freebuff': return C.freebuff;
     case 'lina': return C.lina;
@@ -45,7 +48,7 @@ export function actorColor(a: Actor | 'lina'): string {
 }
 
 export function actorDim(a: Actor): string {
-  return a === 'codex' ? C.codexDim : a === 'claude' ? C.claudeDim : a === 'freebuff' ? C.freebuffDim : a === 'lina' ? C.linaDeep : C.faint;
+  return a === 'codex' ? C.codexDim : a === 'antigravity' ? C.antigravityDim : a === 'claude' ? C.claudeDim : a === 'freebuff' ? C.freebuffDim : a === 'lina' ? C.linaDeep : C.faint;
 }
 
 export function actorName(a: Actor): string {

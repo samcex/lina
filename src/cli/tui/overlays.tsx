@@ -30,8 +30,7 @@ export function MenuOverlay({ store, width, height, onClose, onSelect }: Common 
   const entries: { title: string; detail: string; action: SlashAction }[] = [
     { title: 'New conversation', detail: '/new', action: { type: 'new' } },
     { title: 'Conversations', detail: '/sessions', action: { type: 'sessions' } },
-    { title: 'Codex activity', detail: '/live codex', action: { type: 'live', agent: 'codex' } },
-    { title: 'Claude activity', detail: '/live claude', action: { type: 'live', agent: 'claude' } },
+    ...AGENT_IDS.map(agent => ({ title: AGENT_NAME[agent] + ' activity', detail: '/live ' + agent, action: { type: 'live' as const, agent } })),
     { title: 'Changes & diff', detail: '/diff', action: { type: 'diff' } },
     { title: 'Test results', detail: '/tests', action: { type: 'tests' } },
     { title: 'Review findings', detail: '/findings', action: { type: 'findings' } },
@@ -285,8 +284,7 @@ export function LiveOverlay({ store, width, height, onClose, frame, now, agent }
       return switchTo(order[(order.indexOf(focus) + d + order.length) % order.length]);
     }
     if (input === '1' || input === 'a') return switchTo('all');
-    if (input === '2') return switchTo('codex');
-    if (input === '3') return switchTo('claude');
+    if (/^[2-9]$/.test(input) && order[Number(input) - 1]) return switchTo(order[Number(input) - 1]);
     if (single) {
       if (key.upArrow || input === 'k') move(-1);
       else if (key.downArrow || input === 'j') move(1);
@@ -344,7 +342,7 @@ export function helpLines(width: number): string[] {
     k('Alt+Enter · Ctrl+J', 'new line'),
     k('↑ / ↓', 'scroll when empty · history/caret while writing · pick suggestion'),
     k('Alt+↑ / Alt+↓', 'recall message history, including from an empty composer'),
-    k('Tab', 'complete @codex @claude and /commands'),
+    k('Tab', 'complete ' + AGENT_IDS.map(a => '@' + a).join(' ') + ' and /commands'),
     k('Ctrl+A/E · Ctrl+U/K · Ctrl+W', 'line start/end · kill to start/end · delete word'),
     k('//text', 'send a message that starts with "/"'),
     '',
@@ -367,7 +365,7 @@ export function helpLines(width: number): string[] {
     ...SLASH_COMMANDS.map((c) => padAnsi(fg(C.lina)('/' + c.name) + (c.args ? ' ' + dim(c.args) : ''), 38) + fg(C.text)(c.desc)),
     '',
     bold('Talking to one agent'),
-    ...wrapAnsi(`Start a message with ${fg(C.codex)('@codex')} or ${fg(C.claude)('@claude')} to ask that agent directly (a consult turn with its role's permissions).`, width),
+    ...wrapAnsi(`Start a message with ${fg(C.codex)('@codex')} or ${fg(actorColor(AGENT_IDS[1]))('@' + AGENT_IDS[1])} to ask that agent directly (a consult turn with its role's permissions).`, width),
     '',
     ...wrapAnsi(dim('While agents are working your messages are queued and delivered at the next turn boundary; /interrupt <msg> cuts in immediately. Quitting the TUI never stops the agents — `lina attach` brings you back.'), width),
   ];
@@ -686,7 +684,7 @@ export function DiffOverlay({ store, width, height, onClose, variant: initial }:
   }).join(' ') + '  ' : '';
   if (tabs) listLines.unshift(tabs);
   return (
-    <Frame onClose={onClose} title={`◆ Diff${which} ${dim(file ? '· ' + file.path : '')}`} hint={`↑/↓ file · PgUp/PgDn/j/k scroll${targets.length > 1 ? ' · Tab session/Codex/Claude' : ''} · r refresh · Esc close`} width={width} height={height}>
+    <Frame onClose={onClose} title={`◆ Diff${which} ${dim(file ? '· ' + file.path : '')}`} hint={`↑/↓ file · PgUp/PgDn/j/k scroll${targets.length > 1 ? ' · Tab switch worktree' : ''} · r refresh · Esc close`} width={width} height={height}>
       <Box flexDirection={sideBySide ? 'row' : 'column'}>
         <Box width={listW} height={listH} flexDirection="column" overflow="hidden"><Lines lines={listLines} height={listH} /></Box>
         {sideBySide ? <Box width={2} /> : <Text>{fg(C.border)('─'.repeat(w))}</Text>}

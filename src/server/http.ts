@@ -1,14 +1,14 @@
 // HTTP + WebSocket front door of the daemon. 127.0.0.1 only, bearer token, Host/Origin checks.
 // Connections handed over from the tailnet socket (tailscale serve) may sign in by Tailscale login instead.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, readFileSync, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/protocol.js';
-import { AGENT_IDS, LINA_VERSION, type AgentId } from '../shared/types.js';
+import { AGENT_IDS, ANTIGRAVITY_PROFILE, LINA_VERSION, type AgentId } from '../shared/types.js';
 import type { EventStore } from './events.js';
 import { log } from './log.js';
 import type { SessionManager } from './sessions.js';
@@ -267,18 +267,23 @@ export function createHttpServer(deps: HttpDeps): { server: Server; wss: WebSock
       st = statSync(file);
     }
     const ext = extname(file).toLowerCase();
+    // Set the profile before the browser imports the shared roster, including on SPA routes.
+    const html = ext === '.html' && ANTIGRAVITY_PROFILE
+      ? Buffer.from(readFileSync(file, 'utf8').replace('<html ', '<html data-agent-profile="antigravity" '))
+      : undefined;
     // PWA icons have stable URLs; their names can resemble a content hash.
     const hashed = !rel.startsWith('/icons/') && (/\/assets\//.test(file.slice(webDir.length)) || /[.-][0-9a-zA-Z_-]{8,}\.(js|css|woff2?|png|svg|jpg|webp)$/.test(file));
     res.writeHead(200, {
       ...head,
       'content-type': MIME[ext] ?? 'application/octet-stream',
-      'content-length': st.size,
+      'content-length': html?.length ?? st.size,
       // APKs have a stable download URL but change on rebuild. A phone should
       // always receive the current signed package, even immediately after updating.
       'cache-control': ext === '.apk' ? 'no-store' : ext === '.html' || rel === '/sw.js' ? 'no-cache' : hashed ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
     });
     if (req.method === 'HEAD') { res.end(); return; }
-    createReadStream(file).pipe(res);
+    if (html) res.end(html);
+    else createReadStream(file).pipe(res);
   };
 
   const server = createServer(async (req, res) => {

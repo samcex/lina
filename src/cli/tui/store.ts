@@ -11,7 +11,7 @@ import type {
 } from '../../shared/types.js';
 import { defaultTeam, rolesForTeam, teamSummary } from '../team.js';
 import { AGENT_NAME } from '../theme.js';
-import { AGENT_IDS, peerOf } from '../../shared/types.js';
+import { AGENT_IDS, ANTIGRAVITY_PROFILE, peerOf } from '../../shared/types.js';
 import type { LocalNotice } from '../transcript.js';
 
 export type ConnState = 'connecting' | 'open' | 'closed' | 'offline';
@@ -352,7 +352,7 @@ export class TuiStore {
       return;
     }
     // A dedicated conversation preserves the current task and its settings/history.
-    const developer = this.currentConfig().developer ?? this.state.settings?.developer ?? 'claude';
+    const developer = this.currentConfig().developer ?? this.state.settings?.developer ?? AGENT_IDS[1];
     const current = this.currentConfig();
     const config = { ...current, developer, goal: objective, mode: current.mode === 'custom' ? 'custom' as const : 'architect' as const, reviewer: current.mode === 'custom' ? current.reviewer : peerOf(developer), interactionMode: 'workflow' as const, stepMode: false };
     await this.createSession(objective, config);
@@ -481,7 +481,11 @@ export class TuiStore {
   }
 
   currentConfig(): Partial<SessionConfig> {
-    return this.state.view?.session.config ?? this.state.pendingConfig;
+    const { view, settings, pendingConfig } = this.state;
+    if (!view && ANTIGRAVITY_PROFILE && settings?.defaultMode === 'custom' && settings.team && !pendingConfig.mode && !pendingConfig.developer) {
+      return { mode: 'custom', team: settings.team, ...rolesForTeam(settings.team), ...pendingConfig };
+    }
+    return view?.session.config ?? pendingConfig;
   }
 
   private async patchConfig(config: Partial<SessionConfig>, what: string) {

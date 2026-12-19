@@ -275,11 +275,12 @@ export class SessionRunner {
         state.providerLimits = { [last.data.agent]: { until: Date.now() + (last.data.code==='capacity'?15000:5*60_000), message: last.data.message, kind:last.data.code==='capacity'?'capacity':'usage' } };
       }
     }
-    if (session.status === 'failed' && state.limitRetryPending === undefined && !state.automaticDisabled && state.providerLimits?.claude && state.providerLimits?.codex) {
+    const otherLimit = state.providerLimits?.[peerOf('codex')];
+    if (session.status === 'failed' && state.limitRetryPending === undefined && !state.automaticDisabled && otherLimit && state.providerLimits?.codex) {
       const last = deps.db.events(session.id, 0, 100).filter((e) => e.type === 'error').at(-1);
       if (last?.type === 'error' && ['rate_limited','capacity'].includes(last.data.code)) {
         state.limitRetryPending = true;
-        state.limitRetryAt = Math.max(Date.now(), Math.min(state.providerLimits.claude.until, state.providerLimits.codex.until)) + 1000;
+        state.limitRetryAt = Math.max(Date.now(), Math.min(otherLimit.until, state.providerLimits.codex.until)) + 1000;
       }
     }
     const writes = session.config.workspaceMode === 'direct' && state.providerLimits && deps.history ? deps.history.list(session.id) : [];
@@ -698,7 +699,7 @@ export class SessionRunner {
     if (this.loop) throw new LinaError('Session is busy', 'busy', 409);
     if (this.session.status !== 'awaiting_approval') throw new LinaError(`Session is ${this.session.status}, not awaiting approval`, 'bad_state', 409);
     if (this.competing && !this.session.chosenVariant) {
-      if (!variant) throw new LinaError('Choose a version first', 'choose_variant', 409, 'Pick codex or claude: decision "choose", or "approve" with a variant.');
+      if (!variant) throw new LinaError('Choose a version first', 'choose_variant', 409, 'Pick an agent: decision "choose", or "approve" with a variant.');
       await this.choose(variant);
     } else if (variant && variant !== this.session.chosenVariant) {
       throw new LinaError(this.session.chosenVariant ? `${this.session.chosenVariant}'s version was already chosen` : 'This session has no versions to choose from', 'bad_state', 409);
@@ -1992,12 +1993,13 @@ Use LINA_GOAL_COMPLETE, LINA_GOAL_CONTINUE: <remaining in-scope work>, or LINA_G
 
   /** Immediate bounded takeover; the failed provider is not polled again until reset. */
   private async turn(spec: TurnSpec): Promise<{ text: string; result: TurnResult; msgId: string; model: string; change?: TurnChange; agent: AgentId }> {
+    if (!AGENT_IDS.includes(spec.agent)) throw new LinaError('Agent is disabled in this profile: ' + spec.agent, 'invalid');
     let continuation = '';
     const independentOnly = this.state.deferredReviewRunning && spec.role === 'reviewer';
     const fallback = [spec.agent, ...AGENT_IDS.filter(a => a !== spec.agent)];
-    const hasFreebuff = (this.cfg.mock || this.session.mock)
+    const hasFreebuff = fallback.includes('freebuff') && ((this.cfg.mock || this.session.mock)
       ? [this.team.developer, this.team.planner, this.team.planCritic, ...this.team.reviewers, ...(this.cfg.participants ?? [])].includes('freebuff')
-      : !!await which(process.env.LINA_FREEBUFF_BIN || 'freebuff');
+      : !!await which(process.env.LINA_FREEBUFF_BIN || 'freebuff'));
     const available = hasFreebuff ? fallback : fallback.filter(a => a !== 'freebuff' || a === spec.agent);
     // A returning independent reviewer must remain independent; never substitute the author.
     const candidates = independentOnly ? [spec.agent] : available;

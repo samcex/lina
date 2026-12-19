@@ -9,6 +9,7 @@ import { agentEnv, execText, runProcess, which } from './proc.js';
 import { classifyError } from './errors.js';
 import { createCodexParser, codexIsolationArgs } from './codex.js';
 import { CLAUDE_ISOLATION_ARGS } from './claude.js';
+import { AntigravityAdapter, discoverAntigravity } from './antigravity.js';
 import { discoverFreebuffModels, validateFreebuffModel } from './freebuff.js';
 
 const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
@@ -76,7 +77,7 @@ export const discoverModels: DiscoverModels = async (agent, opts) => {
   let value: AgentModels;
   if (!opts?.refresh && cached && Date.now() - cached.at < DISCOVERY_TTL_MS) value = cached.value;
   else {
-    value = agent === 'codex' ? await discoverCodex() : agent === 'freebuff' ? await discoverFreebuffModels() : await discoverClaude();
+    value = agent === 'antigravity' ? await discoverAntigravity() : agent === 'codex' ? await discoverCodex() : agent === 'freebuff' ? await discoverFreebuffModels() : await discoverClaude();
     discoveryCache.set(agent, { at: Date.now(), value });
   }
   return attachValidations(value);
@@ -221,7 +222,8 @@ export const validateModel: ValidateModel = async (agent, model) => {
   const dir = mkdtempSync(join(tmpdir(), 'lina-validate-'));
   let v: ModelValidation;
   try {
-    v = agent === 'claude' ? await validateClaude(model, dir)
+    v = agent === 'antigravity' ? await validateAntigravity(model, dir)
+      : agent === 'claude' ? await validateClaude(model, dir)
       : agent === 'freebuff' ? await validateFreebuffModel(model)
       : await validateCodex(model, dir);
   } catch (e: any) {
@@ -236,6 +238,14 @@ export const validateModel: ValidateModel = async (agent, model) => {
   discoveryCache.delete(agent);
   return v;
 };
+
+async function validateAntigravity(model: string, cwd: string): Promise<ModelValidation> {
+  const r = await new AntigravityAdapter().runTurn({
+    prompt: VALIDATION_PROMPT, cwd, model, access: 'read', network: false,
+    signal: new AbortController().signal, turnTimeoutMs: VALIDATION_TIMEOUT_MS, idleTimeoutMs: VALIDATION_TIMEOUT_MS,
+  }, () => {});
+  return { ok: r.ok, checkedAt: Date.now(), resolvedModel: r.model, error: r.error?.message, code: r.error?.code };
+}
 
 async function validateClaude(model: string, cwd: string): Promise<ModelValidation> {
   const bin = process.env.LINA_CLAUDE_BIN || 'claude';

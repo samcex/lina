@@ -1,13 +1,13 @@
 // Custom-mode team specs: `plan=claude,critic=codex,dev=claude,review=codex+claude`.
 // Parsing, validation (friendly errors), formatting and short role tags.
-import { AGENT_IDS, peerOf, type AgentId, type Mode, type SessionConfig, type TeamConfig } from '../shared/types.js';
+import { AGENT_IDS, ANTIGRAVITY_PROFILE, peerOf, type AgentId, type Mode, type SessionConfig, type TeamConfig } from '../shared/types.js';
 import { teamOf } from '../shared/types.js';
 import { AGENT_NAME } from './theme.js';
 
 const AGENT_LIST: AgentId[] = AGENT_IDS;
 
 /** Stable panel positions include configured fallback agents, even outside the current team. */
-export const PANEL_AGENT_ORDER: AgentId[] = ['codex', 'freebuff', 'claude'];
+export const PANEL_AGENT_ORDER: AgentId[] = ANTIGRAVITY_PROFILE ? AGENT_IDS : ['codex', 'freebuff', 'claude'];
 export function panelAgentsFor(cfg: Partial<SessionConfig>, models: Partial<SessionConfig['models']> | undefined = cfg.models): AgentId[] {
   const team = cfg.team;
   const present = new Set([cfg.developer, cfg.reviewer, ...(cfg.participants ?? []), team?.developer, team?.planner, team?.planCritic, ...(team?.reviewers ?? []), ...Object.keys(models ?? {})]);
@@ -26,7 +26,7 @@ const KEY_ALIASES: Record<string, TeamKey> = {
   review: 'review', reviewers: 'review', reviewer: 'review', rev: 'review',
 };
 
-export const TEAM_SPEC_EXAMPLE = 'plan=claude,critic=codex,dev=claude,review=codex+claude';
+export const TEAM_SPEC_EXAMPLE = ANTIGRAVITY_PROFILE ? 'plan=codex,critic=none,dev=antigravity,review=codex' : 'plan=claude,critic=codex,dev=claude,review=codex+claude';
 export const TEAM_SPEC_HELP =
   `Spec: ${TEAM_SPEC_EXAMPLE} — plan/critic: ${AGENT_IDS.join('|')}|none · dev: ${AGENT_IDS.join('|')} · review: any two of ${AGENT_IDS.join(', ')} or none (comma or space separated; omitted keys use dev plans, the other agent critiques and reviews)`;
 

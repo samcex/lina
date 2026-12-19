@@ -53,7 +53,7 @@ function competeSnapshot(over: Partial<Session> = {}): SessionSnapshot {
   ];
   return {
     session: s, project, events, findings: competeFindings,
-    live: { agents: { codex: { status: 'idle', since: T0 }, claude: { status: 'idle', since: T0 }, freebuff: { status: 'idle', since: T0 } }, streams: {}, rateLimits: {} },
+    live: { agents: { codex: { status: 'idle', since: T0 }, claude: { status: 'idle', since: T0 }, freebuff: { status: 'idle', since: T0 }, antigravity: { status: 'idle', since: T0 } }, streams: {}, rateLimits: {} },
   };
 }
 
