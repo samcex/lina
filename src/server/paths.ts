@@ -10,6 +10,8 @@ export function linaHome(): string {
 export const paths = {
   get home() { return linaHome(); },
   get db() { return join(linaHome(), 'lina.db'); },
+  // A short-lived symlink to the Linux updater process, valid only while it lives.
+  get updateGuard() { return join(linaHome(), 'update-in-progress'); },
   get daemonInfo() { return join(linaHome(), 'daemon.json'); },
   get daemonLog() { return join(linaHome(), 'daemon.log'); },
   get workspaces() { return join(linaHome(), 'workspaces'); },

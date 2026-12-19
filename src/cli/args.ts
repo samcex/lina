@@ -2,7 +2,7 @@
 import { AGENT_IDS, type AgentId, type Effort, type Mode, type TeamConfig } from '../shared/types.js';
 import { TEAM_SPEC_EXAMPLE, parseTeamSpec } from './team.js';
 
-export const COMMANDS = ['attach', 'sessions', 'projects', 'add', 'ui', 'models', 'settings', 'doctor', 'daemon', 'preview', 'notify', 'tailscale', 'home', 'help', 'version'] as const;
+export const COMMANDS = ['attach', 'sessions', 'projects', 'add', 'ui', 'models', 'settings', 'update', 'doctor', 'daemon', 'preview', 'notify', 'tailscale', 'home', 'help', 'version'] as const;
 export type CommandName = (typeof COMMANDS)[number] | 'tui';
 
 export const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
@@ -38,7 +38,7 @@ export interface ParsedArgs {
   /** Command-specific flags. */
   flags: {
     all?: boolean; refresh?: boolean; effort?: Effort; create?: boolean; initGit?: boolean;
-    live?: boolean; follow?: boolean; lines?: number; json?: boolean; name?: string; url?: boolean; qr?: boolean;
+    check?: boolean; live?: boolean; follow?: boolean; lines?: number; json?: boolean; name?: string; url?: boolean; qr?: boolean;
     session?: string; port?: number; email?: string; host?: string;
   };
   help?: boolean;
@@ -79,6 +79,7 @@ const FLAGS: Record<string, FlagSpec> = {
   '--effort': { key: 'effort', takesValue: true, scope: 'local' },
   '--create': { key: 'create', takesValue: false, scope: 'local' },
   '--init-git': { key: 'initGit', takesValue: false, scope: 'local' },
+  '--check': { key: 'check', takesValue: false, scope: 'local' },
   '--live': { key: 'live', takesValue: false, scope: 'local' },
   '--follow': { key: 'follow', takesValue: false, scope: 'local', short: '-f' },
   '--lines': { key: 'lines', takesValue: true, scope: 'local', short: '-n' },
@@ -98,6 +99,7 @@ const LOCAL_FLAGS: Partial<Record<CommandName, string[]>> = {
   add: ['create', 'initGit', 'name'],
   models: ['refresh', 'effort', 'json'],
   settings: ['json'],
+  update: ['check'],
   doctor: ['live', 'json'],
   daemon: ['follow', 'lines'],
 };
@@ -266,6 +268,9 @@ export function validateCommand(p: ParsedArgs): void {
   const pos = p.positionals;
   const usage = (u: string) => `Usage: ${u}`;
   switch (p.command) {
+    case 'update':
+      if (pos.length || Object.keys(p.global).length) throw new ArgError('Expected only the optional --check flag', usage('lina update [--check]'));
+      break;
     case 'preview':
       if (!['start', 'list', 'stop', 'logs'].includes(pos[0])) throw new ArgError('Expected preview start|list|stop|logs');
       if (pos[0] === 'start' && pos.length < 2) throw new ArgError('A preview command is required', 'lina preview start "npm run dev -- --host 127.0.0.1 --port {port}" --session <id>');

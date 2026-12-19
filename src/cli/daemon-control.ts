@@ -8,14 +8,14 @@ import type { DaemonInfo } from '../shared/protocol.js';
 import { LinaClient } from '../shared/client.js';
 
 export type Discovery =
-  | { state: 'running'; info: DaemonInfo; version?: string }
+  | { state: 'running'; info: DaemonInfo; version?: string; busy?: boolean }
   | { state: 'absent' }
   | { state: 'stale'; info: DaemonInfo; reason: 'dead_pid' | 'unhealthy' };
 
 export interface DiscoveryDeps {
   readInfo(): DaemonInfo | null;
   isAlive(pid: number): boolean;
-  health(info: DaemonInfo): Promise<{ ok: boolean; version?: string }>;
+  health(info: DaemonInfo): Promise<{ ok: boolean; version?: string; busy?: boolean }>;
 }
 
 export function baseUrl(info: Pick<DaemonInfo, 'port'>): string { return `http://127.0.0.1:${info.port}`; }
@@ -55,15 +55,15 @@ export function isLinaDaemonPid(pid: number): boolean {
   }
 }
 
-export async function checkHealth(info: DaemonInfo, timeoutMs = 1500): Promise<{ ok: boolean; version?: string }> {
+export async function checkHealth(info: DaemonInfo, timeoutMs = 1500): Promise<{ ok: boolean; version?: string; busy?: boolean }> {
   try {
     const res = await fetch(`${baseUrl(info)}/api/health`, {
       headers: { authorization: `Bearer ${info.token}` },
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return { ok: false };
-    const j = (await res.json()) as { ok?: boolean; version?: string };
-    return { ok: j.ok === true, version: j.version };
+    const j = (await res.json()) as { ok?: boolean; version?: string; busy?: boolean };
+    return { ok: j.ok === true, version: j.version, busy: j.busy };
   } catch {
     return { ok: false };
   }
@@ -78,7 +78,7 @@ export async function discoverDaemon(deps: DiscoveryDeps = defaultDeps): Promise
   if (!deps.isAlive(info.pid)) return { state: 'stale', info, reason: 'dead_pid' };
   const h = await deps.health(info);
   if (!h.ok) return { state: 'stale', info, reason: 'unhealthy' };
-  return { state: 'running', info, version: h.version };
+  return { state: 'running', info, version: h.version, ...(h.busy !== undefined ? { busy: h.busy } : {}) };
 }
 
 /** Path of the bundled CLI entry (dist/lina.js) used to spawn `lina daemon run`. */
@@ -90,7 +90,10 @@ export function selfEntry(): { script: string; execArgv: string[] } {
     // The child runs from LINA_HOME, which does not contain this project's node_modules.
     return { script: script.replace(/[^/\\]+$/, 'main.tsx'), execArgv: [...execArgv, '--import', import.meta.resolve('tsx')] };
   }
-  return { script, execArgv };
+  // Updates keep the original entry path for the launcher and systemd.
+  // The installed entry imports a versioned bundle from dist/releases.
+  const entry = script.replace(/\/dist\/releases\/release-[a-zA-Z0-9]+\/dist\/lina\.js$/, '/dist/lina.js');
+  return { script: entry, execArgv };
 }
 
 export class DaemonError extends Error {

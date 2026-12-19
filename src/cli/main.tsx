@@ -1,5 +1,6 @@
 // `lina` entry point: argument parsing, command dispatch, and the interactive TUI.
 import './profile.js';
+import { cmdUpdate } from './update.js';
 import React from 'react';
 import { render } from 'ink';
 import { DEFAULT_SETTINGS, LINA_VERSION, type Session, type Settings } from '../shared/types.js';
@@ -109,6 +110,7 @@ export async function main(argv: string[]): Promise<number> {
       case 'notify': await cmdNotify(a); break;
       case 'tailscale': await cmdTailscale(a); break;
       case 'home': await cmdHome(a); break;
+      case 'update': await cmdUpdate(!!a.flags.check); break;
       case 'doctor': await cmdDoctor(a); break;
       case 'daemon': await cmdDaemon(a); break;
       default: process.stdout.write(helpText());

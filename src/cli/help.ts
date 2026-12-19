@@ -49,6 +49,7 @@ ${h('Usage')}
                                     Set the default model (and effort) for an agent
   ${c('lina settings')} [--json]          Show the defaults for new sessions (mode, team, sandboxes…)
   ${c('lina settings set')} <key> <value>   access (full|restricted) | rea (on|off) | mode | developer | max-rounds | team | test-sandbox${ANTIGRAVITY_PROFILE ? '' : ' | claude-sandbox'}
+  ${c('lina update')} [--check]             Install the latest stable release or just check for updates
   ${c('lina doctor')} [--live]              Check CLIs, auth, sandbox, git (--live runs real probes)
   ${c('lina daemon')} start|stop|restart|status|run|logs|enable|disable [-f] [-n N]
                                     Manage the background daemon (agents keep running in it)

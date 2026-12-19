@@ -145,7 +145,7 @@ export function createHttpServer(deps: HttpDeps): { server: Server; wss: WebSock
   // ── REST ────────────────────────────────────────────────────────────
   route('GET', '/api/health', ({ req }) => {
     const user = tailnetUser(req);
-    return { ok: true, version: LINA_VERSION, pid: process.pid, uptimeMs: Date.now() - deps.startedAt, ...(deps.home ? { serverId: deps.home().serverId } : {}), ...(user ? { tailnetUser: user } : {}) };
+    return { ok: true, version: LINA_VERSION, busy: manager.busy, pid: process.pid, uptimeMs: Date.now() - deps.startedAt, ...(deps.home ? { serverId: deps.home().serverId } : {}), ...(user ? { tailnetUser: user } : {}) };
   });
   const homeManagement = (req: IncomingMessage) => {
     if (!deps.home) throw new LinaError('Home access is unavailable', 'unavailable', 503);

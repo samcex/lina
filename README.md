@@ -22,6 +22,29 @@ lina doctor --live                     # verify CLIs, logins, models, sandbox
 
 You need Node ≥ 22.5, Git, and the signed-in CLIs for your team. LINA uses their existing logins.
 
+## Update on Linux
+
+From any directory, run these commands as the user who installed LINA.
+
+```bash
+lina update --check   # show the latest stable release without changing anything
+lina update           # install it and restart a running daemon when idle
+```
+
+The updater requires Git, Node and npm. It checks the GitHub release tag against its published
+commit, builds in a separate directory and checks the version before switching. If an agent
+is working, try again after the turn finishes or pause first. A stopped daemon stays stopped.
+If the new daemon fails to start, LINA restores the previous runtime. Reopen terminal clients
+with `lina attach` and refresh the browser for UI changes. Install Android updates separately.
+
+Only the built runtime changes. Your source checkout, sessions and settings stay in place.
+For custom builds, a Git patch at `dist/releases/local.patch` is applied before each build.
+A conflict cancels the update. Rebuilding manually from your checkout replaces the installed
+runtime with that checkout's version.
+
+For versions before 0.1.22, first run `git pull --ff-only` and `bash scripts/install.sh` once
+inside a clean official clone. Restart a running daemon when idle with `lina daemon restart`.
+
 ## Codex and Antigravity
 
 Install the [Antigravity CLI](https://antigravity.google/docs/cli/headless/) and Codex on the host.

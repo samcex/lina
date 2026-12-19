@@ -1,7 +1,7 @@
 // LINA shared domain model. This file is the contract between the daemon,
 // the terminal UI and the web UI. Keep it dependency-free (runs in Node and browser).
 
-export const LINA_VERSION = '0.1.21';
+export const LINA_VERSION = '0.1.22';
 
 /** Historical authors stay addressable, but only active providers can be invoked. */
 export const ALL_AGENT_IDS = ['codex', 'claude', 'freebuff', 'antigravity'] as const;

@@ -1,6 +1,6 @@
 {
   "name": "lina",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "LINA \u2014 a multi-agent AI development environment (Codex + Antigravity or Claude Code and Freebuff)",
   "private": true,
   "type": "module",

@@ -244,6 +244,7 @@ export class SessionManager {
         this.armAutomatic();
       },
       assertCanStart: () => {
+        if (existsSync(paths.updateGuard)) throw new LinaError('LINA is installing an update. Retry in a moment.', 'busy', 409);
         let directory = false;
         try { directory = statSync(s.workspacePath).isDirectory(); } catch { /* handled below */ }
         if (!directory) throw new LinaError(`Workspace is missing or is not a directory: ${s.workspacePath}`, 'workspace_missing', 409,
@@ -267,6 +268,10 @@ export class SessionManager {
     session.lastSeq = this.db.lastSeq(session.id);
     this.events.sessionUpdated({ ...session });
     this.armAutomatic();
+  }
+
+  get busy(): boolean {
+    return this.editing.size > 0 || [...this.runners.values()].some((r) => r.busy);
   }
 
   listSessions(f: { projectId?: string; q?: string } = {}): Session[] {
